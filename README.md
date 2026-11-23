@@ -72,10 +72,13 @@ To keep the project focused on nonlinear control, I assumed straight-line motion
 
 The reference operating point is 20 m/s and 60% SOC. Without an added resistance disturbance, the motor torque is zero at the nominal equilibrium, and the engine-equivalent wheel force balances drag and rolling resistance:
 
+
+
 $$
-T_m^*=0,\qquad
-F_e^*=k_d(20)^2+F_{\mathrm{roll}}\approx287.13\ \mathrm{N}.
+T_{m,\mathrm{eq}} = 0,\qquad
+F_{e,\mathrm{eq}} = k_d(20)^2 + F_{\mathrm{roll}} \approx 287.13\,\mathrm{N}
 $$
+
 
 The open-loop linearization gives approximate eigenvalues of $-0.0079$ and $0$. This indicates a decaying velocity perturbation but a neutral SOC direction. The open-loop equilibrium therefore cannot be called asymptotically stable based on that linearization.
 
