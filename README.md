@@ -1,0 +1,236 @@
+# Lyapunov-Based Nonlinear Control of a P4 Hybrid Electric Vehicle
+
+ME 7673 - Advanced Mechanical system Control -
+Chase Cooper -
+Final Project
+
+## Overview
+
+For this project, I looked at how a hybrid-electric vehicle could regulate its speed and battery state of charge (SOC) using nonlinear feedback control. The vehicle is represented by a P4 configuration, where the engine and electric motor provide power through separate axles. I used the motor to regulate battery SOC and the engine's equivalent wheel force to handle the remaining demand for vehicle speed.
+
+The main comparison is between a Lyapunov-based controller with proportional speed feedback and a second controller that adds integral action. I wanted to see how much the integral term would help when the vehicle encounters extra resistance for an extended period, rather than just when it is returning to a reference speed from an initial error.
+
+This work grew out of my midterm proposal on SOC regulation and torque allocation in a P4 hybrid. That proposal also discussed ECMS and drive-cycle testing. I narrowed the final project to the nonlinear equations, stability analysis, and a controlled comparison of two feedback designs. The simulations were carried out in MATLAB using a reduced-order model with parameters taken from a MathWorks P4 HEV reference example.The controllers were not installed in the complete Simulink reference vehicle, and I did not perform the proposed ECMS comparison.
+
+## Model and assumptions
+
+I modeled the vehicle with two main states: longitudinal speed, $v$, and battery SOC, $z$. The proportional controller uses $x=[v\;z]^T$. For the integral controller, I added a third state, $\xi$, representing accumulated speed error:
+
+$$
+\dot{\xi}=v-v_{\mathrm{ref}}.
+$$
+
+The longitudinal equation comes from the forces acting on the vehicle:
+
+$$
+\dot{v}=\frac{F_{e,\mathrm{act}}+F_m-k_dv^2-F_{\mathrm{roll}}-F_d}{m}.
+$$
+
+Here, $F_{e,\mathrm{act}}$ is the engine-equivalent force at the wheels, $F_m$ is the motor-equivalent wheel force, $k_dv^2$ represents aerodynamic drag, $F_{\mathrm{roll}}$ is rolling resistance, and $F_d$ is an added resistance disturbance. The engine force in this equation is not the engine's crankshaft torque. The electric axle is approximated by
+
+$$
+\omega_m=\frac{i_m v}{r_w}, \qquad
+F_m=\frac{\eta_d i_m T_m}{r_w}.
+$$
+
+For the battery, I used an open-circuit voltage and internal resistance that vary with SOC. With positive battery current defined as discharge, the electrical model is
+
+$$
+P_{\mathrm{bat}}=V_{\mathrm{oc}}(z)I_b-R(z)I_b^2,
+\qquad \dot{z}=-\frac{I_b}{Q}.
+$$
+
+The current used during simulation is calculated from the battery-power equation as
+
+$$
+I_b=\frac{2P_{\mathrm{bat}}}{V_{\mathrm{oc}}(z)+\sqrt{V_{\mathrm{oc}}^2(z)-4R(z)P_{\mathrm{bat}}}}.
+$$
+
+The model is nonlinear because aerodynamic drag depends on the square of velocity and because battery voltage, resistance, and current are coupled to SOC and power. I retained these relationships in the MATLAB simulations rather than replacing them with a fully linearized plant.
+
+The main values used in the model are listed below.
+
+| Parameter | Value |
+|:--|:--|
+| Vehicle mass | 1,623 kg |
+| Aerodynamic coefficient, $k_d$ | 0.31979 N·s²/m² |
+| Rolling resistance | 159.22 N |
+| Wheel radius | 0.327 m |
+| Electric-axle reduction ratio | 3.32 |
+| Differential efficiency | 0.98 |
+| Battery capacity | 5.3 Ah (19,080 C) |
+| Battery open-circuit voltage at 60% SOC | 272.952 V |
+| Battery resistance at 60% SOC | 0.05460 Ω |
+| Reference speed | 20 m/s |
+| Reference SOC | 60% |
+| Controller gains | $k_v=0.1$, $k_i=0.01$, $k_z=0.01$ |
+| Lyapunov SOC weight | $\alpha=100$ |
+
+To keep the project focused on nonlinear control, I assumed straight-line motion, constant rolling resistance, a fixed wheel radius, and an approximate constant motor efficiency. The model does not include battery temperature as a state or detailed engine and gear-shift transients. These simplifications are important when interpreting the results.
+
+## Equilibrium and controller design
+
+The reference operating point is 20 m/s and 60% SOC. Without an added resistance disturbance, the motor torque is zero at the nominal equilibrium, and the engine-equivalent wheel force balances drag and rolling resistance:
+
+$$
+T_m^*=0,\qquad
+F_e^*=k_d(20)^2+F_{\mathrm{roll}}\approx287.13\ \mathrm{N}.
+$$
+
+The open-loop linearization gives approximate eigenvalues of $-0.0079$ and $0$. This indicates a decaying velocity perturbation but a neutral SOC direction. The open-loop equilibrium therefore cannot be called asymptotically stable based on that linearization.
+
+I defined the tracking errors as $e_v=v-v_{\mathrm{ref}}$ and $e_z=z-z_{\mathrm{ref}}$. The battery controller requests current based on the SOC error and then converts that request into battery power:
+
+$$
+I_{\mathrm{cmd}}=Qk_z e_z,\qquad
+P_{\mathrm{cmd}}=V_{\mathrm{oc}}(z)I_{\mathrm{cmd}}-R(z)I_{\mathrm{cmd}}^2.
+$$
+
+If the motor and battery can deliver the requested power, the SOC error follows $\dot e_z=-k_z e_z$. Both speed controllers use this same SOC law, so the comparison isolates the effect of adding integral action to speed regulation.
+
+### Proportional Lyapunov controller
+
+For the original controller, the engine-equivalent force command is
+
+$$
+F_{e,\mathrm{cmd}}=k_dv^2+F_{\mathrm{roll}}-F_m-mk_v e_v.
+$$
+
+The first terms compensate for the modeled road load and motor contribution, while the last term corrects speed error. Without a disturbance or active actuator limits, the speed error follows $\dot e_v=-k_v e_v$. Together with the ideal SOC response, this gives a straightforward Lyapunov candidate:
+
+$$
+V=\frac{1}{2}e_v^2+\frac{\alpha}{2}e_z^2.
+$$
+
+Its derivative under the ideal feedback dynamics is
+
+$$
+\dot V=-k_v e_v^2-\alpha k_z e_z^2<0
+\qquad \text{for nonzero }(e_v,e_z).
+$$
+
+With positive gains, the derivative is negative definite. This supports asymptotic convergence where the requested inputs can actually be achieved. Under a disturbance or engine-force saturation, the derivative instead includes a force-error term:
+
+$$
+\dot V=-k_v e_v^2-\alpha k_z e_z^2
++\frac{e_v}{m}(\Delta F_e-F_d),
+\qquad \Delta F_e=F_{e,\mathrm{act}}-F_{e,\mathrm{cmd}}.
+$$
+
+This expression also assumes that the intended SOC response is achievable. A battery or motor limitation would introduce an additional SOC-error term. For that reason, I do not treat the ideal Lyapunov result as a proof of stability under all physical constraints.
+
+### Controller with integral action
+
+The second controller adds the integral of speed error to the force command:
+
+$$
+\dot\xi=e_v,\qquad
+F_{e,\mathrm{cmd}}=k_dv^2+F_{\mathrm{roll}}-F_m-mk_v e_v-mk_i\xi.
+$$
+
+This term is intended to compensate for a resistance that remains applied over time. For a constant $F_d$, the integral state has a shifted equilibrium, $\xi^*=-F_d/(mk_i)$. Defining $\widetilde\xi=\xi-\xi^*$ gives the augmented Lyapunov function
+
+$$
+V_a=\frac{1}{2}e_v^2+\frac{k_i}{2}\widetilde\xi^2
++\frac{\alpha}{2}e_z^2.
+$$
+
+Under the same feasible-input assumptions, the cross terms between speed error and integral error cancel, leaving
+
+$$
+\dot V_a=-k_v e_v^2-\alpha k_z e_z^2\leq0.
+$$
+
+This derivative is negative semidefinite rather than negative definite. However, LaSalle's invariance principle supports convergence to the shifted equilibrium for a constant disturbance: if both speed and SOC error remain zero, the integral error must also be zero for the state to remain there.
+
+I used $k_v=0.1$ and $k_z=0.01$, which correspond to ideal first-order speed and SOC error time constants of 10 s and 100 s, respectively. With $k_i=0.01$, the ideal speed/integral subsystem has characteristic polynomial $s^2+0.1s+0.01$. These gain choices give a stable nominal error system, although the practical response still depends on the nonlinear plant and input feasibility.
+
+## Simulation setup
+
+To compare the controllers fairly, I ran them with the same vehicle parameters, starting conditions, and disturbance timing. Both started at 18 m/s and 55% SOC and targeted 20 m/s and 60% SOC. The simulations covered 400 s, with results evaluated on a 1 s output grid. Additional resistance was applied between 100 s and 200 s. I used 200 N for the standard case and 1,000 N for the more demanding case.
+
+The motor command was limited using the reference torque-speed envelope. For the engine, I used an approximate available wheel-force envelope based on a locked drivetrain in sixth gear, with a 1.50 gear ratio, transmission efficiency of 0.90, differential ratio of 3.32, and differential efficiency of 0.98. At 20 m/s, this gives an approximate engine-equivalent wheel-force limit of 2,350.65 N. This approximation covers 10–30 m/s and does not model actual automatic shifting.
+
+The battery electrical dynamics are included, but the reduced-order code does not apply every SOC-dependent battery protection limit in the full reference model. Consequently, the stability analysis is conditional on the controller commands remaining feasible.
+
+## Results and discussion
+
+The table summarizes the four matched runs. Speed RMSE is calculated over the full simulation, including the initial response and the disturbance interval.
+
+| Metric | Proportional, 200 N | Integral, 200 N | Proportional, 1,000 N | Integral, 1,000 N |
+|:--|--:|--:|--:|--:|
+| Speed RMSE (m/s) | 0.6292 | 0.3044 | 2.9287 | 1.0011 |
+| Maximum speed error (m/s) | 2.0000 | 2.0000 | 6.1611 | 3.3729 |
+| Final SOC (%) | 59.9084 | 59.9084 | 59.9084 | 59.9084 |
+| Maximum motor torque magnitude (N·m) | 15.711 | 15.711 | 15.711 | 15.711 |
+| Maximum engine-equivalent wheel force (N) | 743.75 | 743.75 | 1,259.91 | 1,607.66 |
+| Engine-force saturation samples | 0 | 0 | 0 | 0 |
+
+The integral controller lowered speed RMSE by **51.63%** in the 200 N case and **65.82%** in the 1,000 N case. The improvement was most noticeable while the added resistance remained in place: the integral term reduced the sustained speed offset that the proportional controller could not fully remove. The main tradeoff was a larger temporary speed overshoot when the resistance was removed. The final SOC values were essentially identical because the controllers shared the same battery control law.
+
+Velocity response with 200 N resistance:
+
+![Speed comparison with 200 N resistance](figures/standard_velocity.png)
+
+Velocity response with 1,000 N resistance:
+
+![Speed comparison with 1000 N resistance](figures/stress_velocity.png)
+
+The engine-force plot below compares the requested force, applied force, and approximate limit in the integral controller's stronger-disturbance run.
+
+![Engine force and approximate constraint](figures/engine_force_stress.png)
+
+In the runs shown here, requested and applied engine force overlapped, and no engine-force saturation occurred. This means the tests do not demonstrate what happens if the controller reaches that limit or experiences integral windup.
+
+### Lyapunov response
+
+For the proportional controller, the analytical Lyapunov derivative became positive at 76 of the 401 sampled times in the standard disturbed case. This does not contradict the ideal stability proof, because the extra resistance adds a term to the derivative that is not present in the disturbance-free analysis.
+
+![Proportional controller Lyapunov function](figures/original_lyapunov.png)
+
+![Proportional controller Lyapunov derivative](figures/original_lyapunov_derivative.png)
+
+The integral controller's ideal analytical derivative remained nonpositive within each constant-disturbance interval. The shifted equilibrium of the integral state changes when resistance is applied at 100 s and removed at 200 s, so the Lyapunov function can jump at those times even though the physical states are continuous. Its derivative result should therefore be understood as piecewise, not as a claim of one continuously decreasing function through both switches.
+
+![Integral controller augmented Lyapunov function](figures/integral_augmented_lyapunov.png)
+
+![Integral controller piecewise Lyapunov derivative](figures/integral_lyapunov_derivative.png)
+
+### Larger initial-error test
+
+I also ran the standalone proportional controller without an added resistance disturbance, starting farther from the target: 15 m/s and 40% SOC. After 400 s, speed reached 19.9988 m/s and SOC reached 59.6337%. The Lyapunov candidate fell from 14.500000 to 0.000672. The maximum motor torque magnitude was 74.295 N·m, with no reported motor torque-limit violations and a minimum torque margin of 107.967 N·m.
+
+![Larger initial-error simulation results](figures/Large_Initial_Error_Overview.png)
+
+![Motor torque envelope in the larger-error test](figures/Large_Initial_Error_Motor_Constraints.png)
+
+This last test is separate from the matched four-run comparison. It does not use the fixed-sixth-gear engine-force cap included in the main comparison.
+
+## Running the MATLAB files
+
+I used MATLAB R2026b to run the simulations. The main comparison uses standard MATLAB operations such as `ode45`, `interp1`, and MAT-file loading; the full Simulink reference model is not needed after the calibration data have been saved.
+
+To reproduce the four controller/disturbance cases, download or clone the repository, open MATLAB, and set the Current Folder to the directory containing this README. Run `P4_Constrained_Lyapunov.m` either from the Editor or by entering `run('P4_Constrained_Lyapunov.m')` in the Command Window. The script loads `P4_Integral_Results.mat` and `P4_Engine_Constraint_Scenario.mat`, prints the numerical results, updates `P4_Constrained_Results.mat` and `P4_Final_Summary.mat`, and exports the first seven plots above to the `figures` folder. The RMSE values should be approximately 0.6292, 0.3044, 2.9287, and 1.0011 m/s in the table's order. The script clears workspace variables and closes existing figures at startup.
+
+The two larger-initial-error figures come from `P4_Lyapunov_ClosedLoop.m`, which uses `P4_Baseline_Parameters.m` and `P4_Battery_Maps.mat`. Close any open MATLAB figures before running that script so its two plots are easy to identify. The two PNGs already included in this repository were exported at 300 dpi as `Large_Initial_Error_Overview.png` and `Large_Initial_Error_Motor_Constraints.png`; to recreate them, export the corresponding two figures from MATLAB using those filenames. The repository also includes `P4_Large_Initial_Error_Results.mat` from the completed test. The standalone script produces the numerical results and figures again, but does not automatically overwrite that saved results file.
+
+The additional MATLAB scripts are retained to show the baseline calculations, nonlinear model, and battery-constraint work. The principal results table above is based on the main paired comparison, not on earlier runs.
+
+## Limitations and next steps
+
+The results show an improvement in disturbance rejection for the two resistance levels tested in this reduced-order model. They do not establish global stability with active force saturation, battery protection limits, uncertain vehicle parameters, or arbitrary drive cycles. A more complete follow-up would apply the controller to the full Simulink P4 plant, include detailed powertrain limits and gear shifting, and compare its performance with ECMS under representative drive cycles.
+
+## References
+
+1. ME 7673, *Final Project: Nonlinear Modeling, Lyapunov Analysis, Control Design, and Implementation*, LSU, Fall 2026.
+2. H. K. Khalil, *Nonlinear Systems*, 3rd ed., Prentice Hall, 2002.
+3. E. D. Sontag, “A ‘universal’ construction of Artstein’s theorem on nonlinear stabilization,” *Systems & Control Letters*, vol. 13, 1989.
+4. Y. Lin and E. D. Sontag, “A universal formula for stabilization with bounded controls,” *Systems & Control Letters*, vol. 16, 1991.
+5. Y. Li et al., “Energy management of a parallel hybrid electric vehicle based on Lyapunov algorithm,” *eTransportation*, vol. 13, 2022.
+6. Z. Chen et al., “A survey on key techniques and development perspectives of equivalent consumption minimisation strategy for hybrid electric vehicles,” *Renewable and Sustainable Energy Reviews*, vol. 151, 2021.
+7. MathWorks, P4 hybrid-electric vehicle reference example and component data dictionaries, accessed in MATLAB R2026b.
+8. C. Cooper, *Lyapunov-Based Nonlinear State-of-Charge Regulation and Torque Allocation for a P4 Hybrid Electric Vehicle*, ME 7673 midterm proposal, Fall 2026.
+
+## AI use and personal contributions
+
+I selected the P4 hybrid topic and narrowed the final project to velocity and SOC control. I located and checked component parameters from the MathWorks reference model, ran and verified the MATLAB simulations, examined the numerical results, and compared the controller responses. I used ChatGPT to help work through nonlinear-control concepts, assist with some MATLAB code development and debugging, check the mathematical explanations, and revise the writing and documentation. The results in this repository are from MATLAB simulations that I executed and reviewed, and I am responsible for understanding and explaining the final work.
