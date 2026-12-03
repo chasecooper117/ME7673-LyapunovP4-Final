@@ -1,6 +1,30 @@
 
 %% ME 7673 - P4 HEV Battery Constraints
-% Parameters extracted from the MathWorks P4 ECMS controller
+% Advanced Mechanical System Control
+%
+% Purpose:
+% Examine SOC-dependent battery charging and
+% discharging power-limit scaling.
+%
+% Parameters recorded from the MathWorks P4
+% hybrid-electric vehicle controller study.
+%
+% This script:
+% - Defines SOC-dependent scaling factors
+% - Plots charging and discharging power limits
+% - Identifies the selected SOC operating range
+% - Saves calibration data for later analysis
+%
+% Important:
+% This script does not enforce battery power,
+% current, or SOC constraints during a simulation.
+% The stored battery constraints are exploratory
+% and are not directly applied in the final
+% four-case Lyapunov controller comparison.
+%
+% Final controller comparison:
+% P4_Constrained_Lyapunov.m
+
 
 clearvars;
 clc;
