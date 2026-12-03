@@ -1,7 +1,30 @@
 
-%% ME 7673 - Lyapunov Closed-Loop Simulation
-% Reduced-order P4 HEV nonlinear control model
-% Initial test without actuator saturation
+
+%% ME 7673 - Integral Lyapunov Controller
+% Advanced Mechanical System Control
+%
+% Purpose:
+% Develop and evaluate an integral-augmented nonlinear
+% controller for velocity and battery SOC regulation.
+%
+% Initial conditions:
+% Velocity = 18 m/s
+% SOC = 55%
+% Integral state = 0
+%
+% A 200 N resistance disturbance is applied from
+% t = 100 s to t = 200 s.
+%
+% Motor torque is constrained using the calibrated
+% torque-speed envelope.
+%
+% No sixth-gear engine-force saturation is included
+% in this preliminary controller simulation.
+%
+% This script saves P4_Integral_Results.mat, including
+% the parameter structure used by the final comparison.
+%
+% Final comparison: P4_Constrained_Lyapunov.m
 
 clearvars;
 clc;
@@ -134,17 +157,22 @@ v_dist = x(disturbanceIdx,1);
 minVelocity = min(v_dist);
 maxVelocityError = max(abs(v_dist - p.vref));
 
-% Theoretical steady-state speed under disturbance
-v_ss_theory = p.vref - ...
-    p.disturbanceForce/(p.m*p.kv);
+
+% Theoretical steady state with integral action
+% Assumes constant disturbance and feasible inputs
+v_ss_integral = p.vref;
+xi_ss_integral = -p.disturbanceForce/(p.m*p.ki);
 
 fprintf('\nDisturbance Response Analysis:\n');
 fprintf('Minimum velocity during disturbance: %.4f m/s\n', ...
     minVelocity);
 fprintf('Maximum velocity error during disturbance: %.4f m/s\n', ...
     maxVelocityError);
-fprintf('Theoretical disturbed steady-state velocity: %.4f m/s\n', ...
-    v_ss_theory);
+fprintf('Theoretical integral steady-state velocity: %.4f m/s\n', ...
+    v_ss_integral);
+fprintf('Theoretical shifted integral state: %.4f m\n', ...
+    xi_ss_integral);
+
 
 %% Disturbance Velocity Plot
 
@@ -153,7 +181,7 @@ figure;
 plot(t,x(:,1),'LineWidth',1.5)
 hold on
 yline(p.vref,'--','Reference Velocity');
-yline(v_ss_theory,':','Disturbed Steady State');
+
 
 xline(p.disturbanceStart,'--','Disturbance ON');
 xline(p.disturbanceEnd,'--','Disturbance OFF');
