@@ -83,7 +83,7 @@ This project uses **two physical plant states**: speed $v$ in m/s and battery SO
 |:--|:--|:--|:--|
 | Vehicle speed | $v(0)=18$ m/s | $v(0)=18$ m/s | $v_{\mathrm{ref}}=20$ m/s |
 | SOC | $z(0)=0.55$ | $z(0)=0.55$ | $z_{\mathrm{ref}}=0.60$ |
-| Integral state | Not present | $\xi(0)=0$ | $\xi^{\ast}=0$ with no disturbance; $\xi^{\ast}=-F_d/(mk_i)$ under constant resistance |
+| Integral state | Not present | $\xi(0)=0$ | ξ* = 0 (no disturbance); ξ* = −Fd/(mki) (constant resistance) |
 
 The initial tracking errors for **all four matched scenarios** are $e_v(0)=-2$ m/s and $e_z(0)=-0.05$. Under feasible inputs, before a disturbance acts, these give $\dot v(0)=+0.2$ m/s², $\dot z(0)=+0.0005$ s⁻¹, and for the integral case $\dot\xi(0)=-2$ m/s. A state being initially zero does **not** imply its derivative is zero. The separate larger-initial-error experiment uses $v(0)=15$ m/s and $z(0)=0.40$; it is **not** one of the four matched runs.
 
