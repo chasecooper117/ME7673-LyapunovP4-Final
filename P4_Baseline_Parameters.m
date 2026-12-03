@@ -1,10 +1,22 @@
 %% ME 7673 - P4 HEV Baseline Parameters
 % Advanced Mechanical System Control
-% MathWorks P4 Hybrid Electric Vehicle Reference Application
-% Drive Cycle: FTP75
 %
-% Parameters obtained from the reference model.
-% Shared vehicle baseline for ME 7673 and EE 7494.
+% Source: MathWorks P4 Hybrid Electric Vehicle Reference Model
+%
+% Purpose:
+% Defines baseline vehicle, battery, electric motor,
+% differential, and wheel parameters used during
+% development of the nonlinear vehicle model.
+%
+% Note:
+% SOC0 = 0.60 is the baseline initialization value.
+% The final four-case controller comparison uses
+% v(0) = 18 m/s and SOC(0) = 0.55, as specified
+% separately in P4_Constrained_Lyapunov.m.
+%
+% This script supports model development and is not
+% the main final controller simulation.
+
 
 %% Vehicle Parameters
 
@@ -45,7 +57,7 @@ rearDiffInertia = 0.1;     % Carrier inertia [kg*m^2]
 rearDiffDamping = 0.001;   % Carrier damping [N*m*s/rad]
 %% Display Confirmation
 
-disp('P4 HEV baseline parameters loaded successfully.')
+
 %% Rear Wheel Parameters
 
 r_w = 0.327;            % Loaded rear wheel radius [m]
@@ -53,3 +65,4 @@ r_unloaded = 0.336;     % Unloaded wheel radius [m]
 J_w = 0.8;              % Individual rear wheel inertia [kg*m^2]
 L_relax = 0.15;         % Tire relaxation length [m]
 Crr = 0.01;             % Rear tire rolling resistance coefficient
+disp('P4 HEV baseline parameters loaded successfully.')
