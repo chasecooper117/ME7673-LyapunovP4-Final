@@ -1,6 +1,6 @@
 # Lyapunov-Based Nonlinear Control of a P4 Hybrid Electric Vehicle
 
-ME 7673 — Advanced Mechanical System Control  
+ME 7673  
 Chase Cooper  
 Final Project
 
@@ -354,7 +354,7 @@ addpath(fullfile(pwd,'Supporting'));
 You can then run individual supporting scripts by name, for example:
 
 ```matlab
-run('P4_Nonlinear_Model.m')
+P4_Nonlinear_Model
 ```
 
 The supporting scripts use baseline parameters and MAT-files stored in the main repository folder.
