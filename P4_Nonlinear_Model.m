@@ -1,7 +1,25 @@
 %% ME 7673 - Nonlinear Vehicle Model
-% Reduced-order P4 Hybrid Electric Vehicle model
-% State 1: Vehicle velocity
-% State 2: Battery state of charge
+% Advanced Mechanical System Control
+%
+% Purpose:
+% Develop and examine the reduced-order nonlinear
+% P4 hybrid electric vehicle model.
+%
+% Physical states:
+% x1 = Vehicle velocity [m/s]
+% x2 = Battery state of charge [fraction]
+%
+% This script evaluates:
+% - Longitudinal vehicle dynamics
+% - Nonlinear battery and motor relationships
+% - Nominal equilibrium conditions
+% - Open-loop local stability
+% - Lyapunov candidate and derivative surfaces
+% - Preliminary controller feasibility
+%
+% Supporting analysis only.
+% Final controller comparison:
+% P4_Constrained_Lyapunov.m
 
 %% Load baseline parameters
 P4_Baseline_Parameters
