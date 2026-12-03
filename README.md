@@ -1,7 +1,7 @@
 # Lyapunov-Based Nonlinear Control of a P4 Hybrid Electric Vehicle
 
-ME 7673 - Advanced Mechanical system Control -
-Chase Cooper -
+ME 7673 — Advanced Mechanical System Control  
+Chase Cooper  
 Final Project
 
 ## Overview
@@ -10,41 +10,45 @@ For this project, I looked at how a hybrid-electric vehicle could regulate its s
 
 The main comparison is between a Lyapunov-based controller with proportional speed feedback and a second controller that adds integral action. I wanted to see how much the integral term would help when the vehicle encounters extra resistance for an extended period, rather than just when it is returning to a reference speed from an initial error.
 
-This work grew out of my midterm proposal on SOC regulation and torque allocation in a P4 hybrid. That proposal also discussed ECMS and drive-cycle testing. I narrowed the final project to the nonlinear equations, stability analysis, and a controlled comparison of two feedback designs. The simulations were carried out in MATLAB using a reduced-order model with parameters taken from a MathWorks P4 HEV reference example.The controllers were not installed in the complete Simulink reference vehicle, and I did not perform the proposed ECMS comparison.
+This work grew out of my midterm proposal on SOC regulation and torque allocation in a P4 hybrid. That proposal also discussed ECMS and drive-cycle testing. I narrowed the final project to the nonlinear equations, stability analysis, and a controlled comparison of two feedback designs. The simulations were carried out in MATLAB using a reduced-order model with parameters taken from a MathWorks P4 HEV reference example. The controllers were not installed in the complete Simulink reference vehicle, and I did not perform the proposed ECMS comparison.
 
 ## Model and assumptions
 
 I modeled the vehicle with two main states: longitudinal speed, $v$, and battery SOC, $z$. The proportional controller uses $x=[v\;z]^T$. For the integral controller, I added a third state, $\xi$, representing accumulated speed error:
 
-$$
-\dot{\xi}=v-v_{\mathrm{ref}}.
-$$
+```math
+\dot{\xi}=v-v_{\mathrm{ref}}
+```
 
 The longitudinal equation comes from the forces acting on the vehicle:
 
-$$
-\dot{v}=\frac{F_{e,\mathrm{act}}+F_m-k_dv^2-F_{\mathrm{roll}}-F_d}{m}.
-$$
+```math
+\dot{v}=\frac{F_{e,\mathrm{act}}+F_m-k_dv^2-F_{\mathrm{roll}}-F_d}{m}
+```
 
 Here, $F_{e,\mathrm{act}}$ is the engine-equivalent force at the wheels, $F_m$ is the motor-equivalent wheel force, $k_dv^2$ represents aerodynamic drag, $F_{\mathrm{roll}}$ is rolling resistance, and $F_d$ is an added resistance disturbance. The engine force in this equation is not the engine's crankshaft torque. The electric axle is approximated by
 
-$$
-\omega_m=\frac{i_m v}{r_w}, \qquad
-F_m=\frac{\eta_d i_m T_m}{r_w}.
-$$
+```math
+\begin{aligned}
+\omega_m &= \frac{i_m v}{r_w} \\
+F_m &= \frac{\eta_d i_m T_m}{r_w}
+\end{aligned}
+```
 
 For the battery, I used an open-circuit voltage and internal resistance that vary with SOC. With positive battery current defined as discharge, the electrical model is
 
-$$
-P_{\mathrm{bat}}=V_{\mathrm{oc}}(z)I_b-R(z)I_b^2,
-\qquad \dot{z}=-\frac{I_b}{Q}.
-$$
+```math
+\begin{aligned}
+P_{\mathrm{bat}} &= V_{\mathrm{oc}}(z) I_b - R(z) I_b^2 \\
+\dot z &= -\frac{I_b}{Q}
+\end{aligned}
+```
 
 The current used during simulation is calculated from the battery-power equation as
 
-$$
-I_b=\frac{2P_{\mathrm{bat}}}{V_{\mathrm{oc}}(z)+\sqrt{V_{\mathrm{oc}}^2(z)-4R(z)P_{\mathrm{bat}}}}.
-$$
+```math
+I_b=\frac{2P_{\mathrm{bat}}}{V_{\mathrm{oc}}(z)+\sqrt{V_{\mathrm{oc}}^2(z)-4R(z)P_{\mathrm{bat}}}}
+```
 
 The model is nonlinear because aerodynamic drag depends on the square of velocity and because battery voltage, resistance, and current are coupled to SOC and power. I retained these relationships in the MATLAB simulations rather than replacing them with a fully linearized plant.
 
@@ -68,57 +72,91 @@ The main values used in the model are listed below.
 
 To keep the project focused on nonlinear control, I assumed straight-line motion, constant rolling resistance, a fixed wheel radius, and an approximate constant motor efficiency. The model does not include battery temperature as a state or detailed engine and gear-shift transients. These simplifications are important when interpreting the results.
 
+
+## State definitions, initial conditions, and controller inputs
+
+This project uses **two physical plant states**: speed $v$ in m/s and battery SOC $z$ as a fraction from 0 to 1. The proportional closed-loop model uses $x_P=[v\;z]^T$. The integral controller augments the same plant with a **controller memory state** $\xi$, so its complete closed-loop state is $x_I=[v\;z\;\xi]^T$. The engine-equivalent wheel force, motor wheel force/torque, and battery current are control commands or algebraic quantities in this reduced-order formulation; they are not additional dynamic states. The disturbance $F_d$ is an imposed external input, not a state.
+
+**Do not confuse the initial condition with the desired equilibrium:**
+
+| Quantity | Proportional final run | Integral final run | Desired reference |
+|:--|:--|:--|:--|
+| Vehicle speed | $v(0)=18$ m/s | $v(0)=18$ m/s | $v_{\mathrm{ref}}=20$ m/s |
+| SOC | $z(0)=0.55$ | $z(0)=0.55$ | $z_{\mathrm{ref}}=0.60$ |
+| Integral state | Not present | $\xi(0)=0$ | $\xi^*=0$ with no disturbance; $\xi^*=-F_d/(mk_i)$ under constant resistance |
+
+The initial tracking errors for **all four matched scenarios** are $e_v(0)=-2$ m/s and $e_z(0)=-0.05$. Under feasible inputs, before a disturbance acts, these give $\dot v(0)=+0.2$ m/s$^2$, $\dot z(0)=+0.0005$ s$^{-1}$, and for the integral case $\dot\xi(0)=-2$ m/s. A state being initially zero does **not** imply its derivative is zero. The separate larger-initial-error experiment uses $v(0)=15$ m/s and $z(0)=0.40$; it is **not** one of the four matched runs.
+
+In the final four-case comparison, $F_d$ equals either 200 or 1,000 N only over $100\le t<200$ s, and zero otherwise. All inputs/limits, numeric gains, and the constant reference values must be interpreted under this protocol.
+
 ## Equilibrium and controller design
 
 The reference operating point is 20 m/s and 60% SOC. Without an added resistance disturbance, the motor torque is zero at the nominal equilibrium, and the engine-equivalent wheel force balances drag and rolling resistance:
 
 
 
-$$
-T_{m,\mathrm{eq}} = 0,\qquad
-F_{e,\mathrm{eq}} = k_d(20)^2 + F_{\mathrm{roll}} \approx 287.13\,\mathrm{N}
-$$
+```math
+\begin{aligned}
+T_{m,\mathrm{eq}} &= 0 \\
+F_{e,\mathrm{eq}} &= k_d(20)^2 + F_{\mathrm{roll}} \approx 287.13\,\mathrm{N}
+\end{aligned}
+```
 
 
 The open-loop linearization gives approximate eigenvalues of $-0.0079$ and $0$. This indicates a decaying velocity perturbation but a neutral SOC direction. The open-loop equilibrium therefore cannot be called asymptotically stable based on that linearization.
 
 I defined the tracking errors as $e_v=v-v_{\mathrm{ref}}$ and $e_z=z-z_{\mathrm{ref}}$. The battery controller requests current based on the SOC error and then converts that request into battery power:
 
-$$
-I_{\mathrm{cmd}}=Qk_z e_z,\qquad
-P_{\mathrm{cmd}}=V_{\mathrm{oc}}(z)I_{\mathrm{cmd}}-R(z)I_{\mathrm{cmd}}^2.
-$$
+```math
+\begin{aligned}
+I_{\mathrm{cmd}} &= Q k_z e_z \\
+P_{\mathrm{cmd}} &= V_{\mathrm{oc}}(z) I_{\mathrm{cmd}} - R(z) I_{\mathrm{cmd}}^2
+\end{aligned}
+```
 
 If the motor and battery can deliver the requested power, the SOC error follows $\dot e_z=-k_z e_z$. Both speed controllers use this same SOC law, so the comparison isolates the effect of adding integral action to speed regulation.
+
+### Error dynamics and what the Lyapunov proof actually assumes
+
+Let $\Delta F_e=F_{e,\mathrm{act}}-F_{e,\mathrm{cmd}}$ denote any engine-force mismatch from a modeled limit and define $\varepsilon_z=\dot e_z+k_z e_z$ for any failure to achieve the ideal SOC current command. Inserting the proportional force command into the plant and subtracting the constant speed reference gives
+
+```math
+\begin{aligned}
+\dot e_v &= -k_v e_v+\frac{\Delta F_e-F_d}{m} \\
+\dot e_z &= -k_z e_z+\varepsilon_z
+\end{aligned}
+```
+
+Thus the familiar $\dot e_v=-k_v e_v$ and $\dot e_z=-k_z e_z$ are **ideal closed-loop error equations**, not identities for every constrained and disturbed run. In particular, $\dot v<0$ means the vehicle is decelerating; it is **not** the same thing as a negative Lyapunov derivative $\dot V<0$. These are distinct derivatives.
 
 ### Proportional Lyapunov controller
 
 For the original controller, the engine-equivalent force command is
 
-$$
-F_{e,\mathrm{cmd}}=k_dv^2+F_{\mathrm{roll}}-F_m-mk_v e_v.
-$$
+```math
+F_{e,\mathrm{cmd}}=k_dv^2+F_{\mathrm{roll}}-F_m-mk_v e_v
+```
 
 The first terms compensate for the modeled road load and motor contribution, while the last term corrects speed error. Without a disturbance or active actuator limits, the speed error follows $\dot e_v=-k_v e_v$. Together with the ideal SOC response, this gives a straightforward Lyapunov candidate:
 
-$$
-V=\frac{1}{2}e_v^2+\frac{\alpha}{2}e_z^2.
-$$
+```math
+V=\frac{1}{2}e_v^2+\frac{\alpha}{2}e_z^2
+```
 
 Its derivative under the ideal feedback dynamics is
 
-$$
-\dot V=-k_v e_v^2-\alpha k_z e_z^2<0
-\qquad \text{for nonzero }(e_v,e_z).
-$$
+```math
+\dot V=-k_v e_v^2-\alpha k_z e_z^2<0 \quad \text{for } (e_v,e_z)\neq(0,0)
+```
 
 With positive gains, the derivative is negative definite. This supports asymptotic convergence where the requested inputs can actually be achieved. Under a disturbance or engine-force saturation, the derivative instead includes a force-error term:
 
-$$
-\dot V=-k_v e_v^2-\alpha k_z e_z^2
-+\frac{e_v}{m}(\Delta F_e-F_d),
-\qquad \Delta F_e=F_{e,\mathrm{act}}-F_{e,\mathrm{cmd}}.
-$$
+```math
+\begin{aligned}
+\dot V &= -k_v e_v^2-\alpha k_z e_z^2+\frac{e_v}{m}(\Delta F_e-F_d) \\
+\Delta F_e &= F_{e,\mathrm{act}}-F_{e,\mathrm{cmd}}
+\end{aligned}
+```
 
 This expression also assumes that the intended SOC response is achievable. A battery or motor limitation would introduce an additional SOC-error term. For that reason, I do not treat the ideal Lyapunov result as a proof of stability under all physical constraints.
 
@@ -126,25 +164,39 @@ This expression also assumes that the intended SOC response is achievable. A bat
 
 The second controller adds the integral of speed error to the force command:
 
-$$
-\dot\xi=e_v,\qquad
-F_{e,\mathrm{cmd}}=k_dv^2+F_{\mathrm{roll}}-F_m-mk_v e_v-mk_i\xi.
-$$
+```math
+\begin{aligned}
+\dot\xi &= e_v \\
+F_{e,\mathrm{cmd}} &= k_dv^2+F_{\mathrm{roll}}-F_m-mk_v e_v-mk_i\xi
+\end{aligned}
+```
 
 This term is intended to compensate for a resistance that remains applied over time. For a constant $F_d$, the integral state has a shifted equilibrium, $\xi^*=-F_d/(mk_i)$. Defining $\widetilde\xi=\xi-\xi^*$ gives the augmented Lyapunov function
 
-$$
+```math
 V_a=\frac{1}{2}e_v^2+\frac{k_i}{2}\widetilde\xi^2
-+\frac{\alpha}{2}e_z^2.
-$$
++\frac{\alpha}{2}e_z^2
+```
 
 Under the same feasible-input assumptions, the cross terms between speed error and integral error cancel, leaving
 
-$$
-\dot V_a=-k_v e_v^2-\alpha k_z e_z^2\leq0.
-$$
+```math
+\dot V_a=-k_v e_v^2-\alpha k_z e_z^2\leq0
+```
 
 This derivative is negative semidefinite rather than negative definite. However, LaSalle's invariance principle supports convergence to the shifted equilibrium for a constant disturbance: if both speed and SOC error remain zero, the integral error must also be zero for the state to remain there.
+
+For clarity, with a constant disturbance and feasible inputs, the shifted variables satisfy
+
+```math
+\begin{aligned}
+\dot e_v &= -k_v e_v-k_i\widetilde\xi \\
+\dot{\widetilde\xi} &= e_v \\
+\dot e_z &= -k_z e_z
+\end{aligned}
+```
+
+Differentiation of $V_a$ gives $\dot V_a=e_v(-k_v e_v-k_i\widetilde\xi)+k_i\widetilde\xi e_v+\alpha e_z(-k_z e_z)$, so the cross terms cancel. When $\dot V_a=0$, the speed and SOC errors are zero; if $\widetilde\xi\ne0$, the speed error derivative is nonzero, so that state cannot remain in the zero-derivative set. This is the required invariant-set reasoning behind LaSalle for the constant-load idealization. At $t=100$ and $t=200$ s, the disturbance and equilibrium shift: the Lyapunov candidate is defined piecewise, while the physical states remain continuous. The piecewise derivative **does not** prove a common decreasing Lyapunov function for arbitrary switching or saturation.
 
 I used $k_v=0.1$ and $k_z=0.01$, which correspond to ideal first-order speed and SOC error time constants of 10 s and 100 s, respectively. With $k_i=0.01$, the ideal speed/integral subsystem has characteristic polynomial $s^2+0.1s+0.01$. These gain choices give a stable nominal error system, although the practical response still depends on the nonlinear plant and input feasibility.
 
@@ -209,11 +261,40 @@ I also ran the standalone proportional controller without an added resistance di
 
 This last test is separate from the matched four-run comparison. It does not use the fixed-sixth-gear engine-force cap included in the main comparison.
 
+## Repository file inventory and role of each script
+
+**The authoritative final experiment is `P4_Constrained_Lyapunov.m`.** The other scripts are included to document parameter extraction, modeling decisions, and earlier investigations. Their outputs and initial conditions must not be silently substituted for the final matched results.
+
+| MATLAB script | Purpose | Inputs / outputs | Status |
+|:--|:--|:--|:--|
+| **`P4_Constrained_Lyapunov.m`** | Simulates the proportional and integral controllers under matched 200 N and 1,000 N disturbances, samples the results, computes force constraints/RMSE, and evaluates analytical Lyapunov derivatives. | Reads `P4_Integral_Results.mat` (including parameter structure `p`) and `P4_Engine_Constraint_Scenario.mat`; writes `P4_Constrained_Results.mat` and `P4_Final_Summary.mat`. | **Final comparison; run this first.** |
+| `P4_Baseline_Parameters.m` | Sets vehicle mass, drag inputs, wheel/drivetrain parameters, motor torque-speed lookups, and a **nominal** `SOC0=0.60` for early studies. | Produces workspace variables used by supporting scripts. `SOC0` is **not** the 55% start of the final comparison. | Supporting calibration. |
+| `P4_Nonlinear_Model.m` | Evaluates model coefficients, nominal equilibrium, local linearization, battery relationships, and feasibility checks. | Uses `P4_Baseline_Parameters.m` and `P4_Battery_Maps.mat`; displays diagnostics. | Supporting modeling. |
+| `P4_Lyapunov_ClosedLoop.m` | Earlier proportional-feedback and motor-envelope study, using 15 m/s and 40% SOC initially and no added resistance. | Uses baseline parameters and `P4_Battery_Maps.mat`; produces plots and printed metrics. | **Separate experiment**, not final four-case comparison. |
+| `P4_Lyapunov_Integral.m` | Earlier integral-controller development, controller gains, and data snapshot. | Uses baseline parameters and battery maps; writes `P4_Integral_Results.mat`, including `p`. | Supporting development. **Do not rerun before the final experiment unless you intend to update `p`.** |
+| `P4_Battery_Constraints.m` | Explores SOC-scaled battery charge/discharge limits and saves an associated lookup/data snapshot. These complete constraints are **not** enforced in the final four-case model. | Writes `P4_Battery_Constraints.mat` and plots limits. | Supporting exploratory study. |
+
+**Saved MATLAB data files (MATLAB `.mat` extension):**
+
+| Data file | Interpretation / role |
+|:--|:--|
+| `P4_Integral_Results.mat` | **Required main input.** Archived integral-development results and calibrated parameter structure `p`, including battery/motor maps and gains. |
+| `P4_Engine_Constraint_Scenario.mat` | **Required main input.** Approximate locked-sixth-gear force envelope used for engine-force clipping. |
+| `P4_Constrained_Results.mat` | **Main output.** Time histories from the four matched simulations. |
+| `P4_Final_Summary.mat` | **Main output.** Performance table and sampled analytical Lyapunov derivative arrays. |
+| `P4_Battery_Maps.mat` | SOC-dependent voltage and resistance calibration used by supporting model scripts; analogous data are embedded in saved `p`. |
+| `P4_Battery_Constraints.mat` | Exploratory battery constraint lookup; not automatically enforced in the final experiment. |
+| `P4_Large_Initial_Error_Results.mat` | Separate large-initial-error experiment archive; not an input to the final comparison. |
+
+The `figures/` folder contains the report images referenced above. If extra experimental scripts or archived MAT-files are present in your local checkout, identify them as **development artifacts** before interpreting their numerical results. GitHub Desktop tracks the original repository folder; reorganizing or deleting files should only happen after verifying which scripts load them.
+
+**Figure-reproduction limitation in the current code:** The current root-level version of `P4_Constrained_Lyapunov.m` creates comparison figures and saves numerical result arrays, but its source does **not yet** contain the automatic `exportgraphics` block for all seven principal PNGs. The images linked in this README are previously saved figures. To recreate and overwrite those exact PNG files, a separate export/update step is needed; the final code check will address this before submission. Do not claim regenerated figures were verified until you have run and inspected them locally.
+
 ## Running the MATLAB files
 
 I used MATLAB R2026b to run the simulations. The main comparison uses standard MATLAB operations such as `ode45`, `interp1`, and MAT-file loading; the full Simulink reference model is not needed after the calibration data have been saved.
 
-To reproduce the four controller/disturbance cases, download or clone the repository, open MATLAB, and set the Current Folder to the directory containing this README. Run `P4_Constrained_Lyapunov.m` either from the Editor or by entering `run('P4_Constrained_Lyapunov.m')` in the Command Window. The script loads `P4_Integral_Results.mat` and `P4_Engine_Constraint_Scenario.mat`, prints the numerical results, updates `P4_Constrained_Results.mat` and `P4_Final_Summary.mat`, and exports the first seven plots above to the `figures` folder. The RMSE values should be approximately 0.6292, 0.3044, 2.9287, and 1.0011 m/s in the table's order. The script clears workspace variables and closes existing figures at startup.
+To reproduce the four controller/disturbance cases, download or clone the repository, open MATLAB, and set the Current Folder to the directory containing this README. Run `P4_Constrained_Lyapunov.m` either from the Editor or by entering `run('P4_Constrained_Lyapunov.m')` in the Command Window. The script loads `P4_Integral_Results.mat` and `P4_Engine_Constraint_Scenario.mat`, prints the numerical results, and updates `P4_Constrained_Results.mat` and `P4_Final_Summary.mat`. The seven main figure PNGs are archived in `figures/`; the current script does not yet automatically export all seven to disk, so verify their provenance separately or add an export section as a later, reviewed code update. The RMSE values should be approximately 0.6292, 0.3044, 2.9287, and 1.0011 m/s in the table's order. The script clears workspace variables and closes existing figures at startup.
 
 The two larger-initial-error figures come from `P4_Lyapunov_ClosedLoop.m`, which uses `P4_Baseline_Parameters.m` and `P4_Battery_Maps.mat`. Close any open MATLAB figures before running that script so its two plots are easy to identify. The two PNGs already included in this repository were exported at 300 dpi as `Large_Initial_Error_Overview.png` and `Large_Initial_Error_Motor_Constraints.png`; to recreate them, export the corresponding two figures from MATLAB using those filenames. The repository also includes `P4_Large_Initial_Error_Results.mat` from the completed test. The standalone script produces the numerical results and figures again, but does not automatically overwrite that saved results file.
 
@@ -225,15 +306,10 @@ The results show an improvement in disturbance rejection for the two resistance 
 
 ## References
 
-1. ME 7673, *Final Project: Nonlinear Modeling, Lyapunov Analysis, Control Design, and Implementation*, LSU, Fall 2026.
-2. H. K. Khalil, *Nonlinear Systems*, 3rd ed., Prentice Hall, 2002.
-3. E. D. Sontag, “A ‘universal’ construction of Artstein’s theorem on nonlinear stabilization,” *Systems & Control Letters*, vol. 13, 1989.
-4. Y. Lin and E. D. Sontag, “A universal formula for stabilization with bounded controls,” *Systems & Control Letters*, vol. 16, 1991.
-5. Y. Li et al., “Energy management of a parallel hybrid electric vehicle based on Lyapunov algorithm,” *eTransportation*, vol. 13, 2022.
-6. Z. Chen et al., “A survey on key techniques and development perspectives of equivalent consumption minimisation strategy for hybrid electric vehicles,” *Renewable and Sustainable Energy Reviews*, vol. 151, 2021.
-7. MathWorks, P4 hybrid-electric vehicle reference example and component data dictionaries, accessed in MATLAB R2026b.
-8. C. Cooper, *Lyapunov-Based Nonlinear State-of-Charge Regulation and Torque Allocation for a P4 Hybrid Electric Vehicle*, ME 7673 midterm proposal, Fall 2026.
-
+1. H. K. Khalil, *Nonlinear Systems*, 3rd ed., Prentice Hall, 2002.
+2. Y. Li et al., “Energy management of a parallel hybrid electric vehicle based on Lyapunov algorithm,” *eTransportation*, vol. 13, 2022.
+3. Z. Chen et al., “A survey on key techniques and development perspectives of equivalent consumption minimisation strategy for hybrid electric vehicles,” *Renewable and Sustainable Energy Reviews*, vol. 151, 2021.
+4. MathWorks, P4 hybrid-electric vehicle reference example and component data dictionaries, accessed in MATLAB R2026b.
 ## AI use and personal contributions
 
 I selected the P4 hybrid topic and narrowed the final project to velocity and SOC control. I located and checked component parameters from the MathWorks reference model, ran and verified the MATLAB simulations, examined the numerical results, and compared the controller responses. I used ChatGPT to help work through nonlinear-control concepts, assist with some MATLAB code development and debugging, check the mathematical explanations, and revise the writing and documentation. The results in this repository are from MATLAB simulations that I executed and reviewed, and I am responsible for understanding and explaining the final work.
