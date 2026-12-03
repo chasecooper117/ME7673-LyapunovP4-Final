@@ -83,9 +83,9 @@ This project uses **two physical plant states**: speed $v$ in m/s and battery SO
 |:--|:--|:--|:--|
 | Vehicle speed | $v(0)=18$ m/s | $v(0)=18$ m/s | $v_{\mathrm{ref}}=20$ m/s |
 | SOC | $z(0)=0.55$ | $z(0)=0.55$ | $z_{\mathrm{ref}}=0.60$ |
-| Integral state | Not present | $\xi(0)=0$ | $\xi^*=0$ with no disturbance; $\xi^*=-F_d/(mk_i)$ under constant resistance |
+| Integral state | Not present | $\xi(0)=0$ | $\xi^{\ast}=0$ with no disturbance; $\xi^{\ast}=-F_d/(mk_i)$ under constant resistance |
 
-The initial tracking errors for **all four matched scenarios** are $e_v(0)=-2$ m/s and $e_z(0)=-0.05$. Under feasible inputs, before a disturbance acts, these give $\dot v(0)=+0.2$ m/s$^2$, $\dot z(0)=+0.0005$ s$^{-1}$, and for the integral case $\dot\xi(0)=-2$ m/s. A state being initially zero does **not** imply its derivative is zero. The separate larger-initial-error experiment uses $v(0)=15$ m/s and $z(0)=0.40$; it is **not** one of the four matched runs.
+The initial tracking errors for **all four matched scenarios** are $e_v(0)=-2$ m/s and $e_z(0)=-0.05$. Under feasible inputs, before a disturbance acts, these give $\dot v(0)=+0.2$ m/s², $\dot z(0)=+0.0005$ s⁻¹, and for the integral case $\dot\xi(0)=-2$ m/s. A state being initially zero does **not** imply its derivative is zero. The separate larger-initial-error experiment uses $v(0)=15$ m/s and $z(0)=0.40$; it is **not** one of the four matched runs.
 
 In the final four-case comparison, $F_d$ equals either 200 or 1,000 N only over $100\le t<200$ s, and zero otherwise. All inputs/limits, numeric gains, and the constant reference values must be interpreted under this protocol.
 
@@ -171,7 +171,7 @@ F_{e,\mathrm{cmd}} &= k_dv^2+F_{\mathrm{roll}}-F_m-mk_v e_v-mk_i\xi
 \end{aligned}
 ```
 
-This term is intended to compensate for a resistance that remains applied over time. For a constant $F_d$, the integral state has a shifted equilibrium, $\xi^*=-F_d/(mk_i)$. Defining $\widetilde\xi=\xi-\xi^*$ gives the augmented Lyapunov function
+This term is intended to compensate for a resistance that remains applied over time. For a constant $F_d$, the integral state has a shifted equilibrium, $\xi^{\ast}=-F_d/(mk_i)$. Defining $\widetilde{\xi}=\xi-\xi^{\ast}$ gives the augmented Lyapunov function
 
 ```math
 V_a=\frac{1}{2}e_v^2+\frac{k_i}{2}\widetilde\xi^2
