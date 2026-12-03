@@ -1,7 +1,30 @@
 
 %% ME 7673 - Lyapunov Closed-Loop Simulation
-% Reduced-order P4 HEV nonlinear control model
-% Initial test without actuator saturation
+% Advanced Mechanical System Control
+%
+% Purpose:
+% Evaluate the proportional Lyapunov-based controller
+% under larger initial velocity and SOC errors.
+%
+% Initial conditions:
+% Vehicle velocity = 15 m/s
+% Battery SOC = 40%
+%
+% Reference conditions:
+% Vehicle velocity = 20 m/s
+% Battery SOC = 60%
+%
+% Motor torque is limited using the calibrated
+% torque-speed envelope.
+%
+% Engine-equivalent wheel force is not constrained
+% by the sixth-gear engine-force envelope.
+%
+% No external resistance disturbance is applied.
+%
+% This is a separate validation experiment.
+% The final four-case controller comparison is
+% performed in P4_Constrained_Lyapunov.m.
 
 clearvars;
 clc;
