@@ -263,16 +263,45 @@ This last test is separate from the matched four-run comparison. It does not use
 
 ## Repository file inventory and role of each script
 
+### Final Repository Organization
+
+```text
+ME7673-LyapunovP4-Final/
+│
+├── README.md
+├── P4_Constrained_Lyapunov.m
+├── P4_Baseline_Parameters.m
+│
+├── P4_Battery_Constraints.mat
+├── P4_Battery_Maps.mat
+├── P4_Constrained_Results.mat
+├── P4_Engine_Constraint_Scenario.mat
+├── P4_Final_Summary.mat
+├── P4_Integral_Results.mat
+├── P4_Large_Initial_Error_Results.mat
+│
+├── Supporting/
+│   ├── P4_Battery_Constraints.m
+│   ├── P4_Lyapunov_ClosedLoop.m
+│   ├── P4_Lyapunov_Integral.m
+│   └── P4_Nonlinear_Model.m
+│
+└── figures/
+    └── Nine PNG simulation figures
+```
+
+The main simulation and all required MAT-files remain in the repository's main folder. Supporting MATLAB scripts are organized separately in `Supporting/`, while the figures are stored in `figures/`.
+
 **The authoritative final experiment is `P4_Constrained_Lyapunov.m`.** The other scripts are included to document parameter extraction, modeling decisions, and earlier investigations. Their outputs and initial conditions must not be silently substituted for the final matched results.
 
 | MATLAB script | Purpose | Inputs / outputs | Status |
 |:--|:--|:--|:--|
 | **`P4_Constrained_Lyapunov.m`** | Simulates the proportional and integral controllers under matched 200 N and 1,000 N disturbances, samples the results, computes force constraints/RMSE, and evaluates analytical Lyapunov derivatives. | Reads `P4_Integral_Results.mat` (including parameter structure `p`) and `P4_Engine_Constraint_Scenario.mat`; writes `P4_Constrained_Results.mat` and `P4_Final_Summary.mat`. | **Final comparison; run this first.** |
 | `P4_Baseline_Parameters.m` | Sets vehicle mass, drag inputs, wheel/drivetrain parameters, motor torque-speed lookups, and a **nominal** `SOC0=0.60` for early studies. | Produces workspace variables used by supporting scripts. `SOC0` is **not** the 55% start of the final comparison. | Supporting calibration. |
-| `P4_Nonlinear_Model.m` | Evaluates model coefficients, nominal equilibrium, local linearization, battery relationships, and feasibility checks. | Uses `P4_Baseline_Parameters.m` and `P4_Battery_Maps.mat`; displays diagnostics. | Supporting modeling. |
-| `P4_Lyapunov_ClosedLoop.m` | Earlier proportional-feedback and motor-envelope study, using 15 m/s and 40% SOC initially and no added resistance. | Uses baseline parameters and `P4_Battery_Maps.mat`; produces plots and printed metrics. | **Separate experiment**, not final four-case comparison. |
-| `P4_Lyapunov_Integral.m` | Earlier integral-controller development, controller gains, and data snapshot. | Uses baseline parameters and battery maps; writes `P4_Integral_Results.mat`, including `p`. | Supporting development. **Do not rerun before the final experiment unless you intend to update `p`.** |
-| `P4_Battery_Constraints.m` | Explores SOC-scaled battery charge/discharge limits and saves an associated lookup/data snapshot. These complete constraints are **not** enforced in the final four-case model. | Writes `P4_Battery_Constraints.mat` and plots limits. | Supporting exploratory study. |
+| `Supporting/P4_Nonlinear_Model.m` | Evaluates model coefficients, nominal equilibrium, local linearization, battery relationships, and feasibility checks. | Uses `P4_Baseline_Parameters.m` and `P4_Battery_Maps.mat`; displays diagnostics. | Supporting modeling. |
+| `Supporting/P4_Lyapunov_ClosedLoop.m` | Earlier proportional-feedback and motor-envelope study, using 15 m/s and 40% SOC initially and no added resistance. | Uses baseline parameters and `P4_Battery_Maps.mat`; produces plots and printed metrics. | **Separate experiment**, not final four-case comparison. |
+| `Supporting/P4_Lyapunov_Integral.m` | Earlier integral-controller development, controller gains, and data snapshot. | Uses baseline parameters and battery maps; writes `P4_Integral_Results.mat`, including `p`. | Supporting development. **Do not rerun before the final experiment unless you intend to update `p`.** |
+| `Supporting/P4_Battery_Constraints.m` | Explores SOC-scaled battery charge/discharge limits and saves an associated lookup/data snapshot. These complete constraints are **not** enforced in the final four-case model. | Writes `P4_Battery_Constraints.mat` and plots limits. | Supporting exploratory study. |
 
 **Saved MATLAB data files (MATLAB `.mat` extension):**
 
@@ -292,13 +321,54 @@ The main MATLAB script generates and exports all seven principal simulation figu
 
 ## Running the MATLAB files
 
-I used MATLAB R2026b to run the simulations. The main comparison uses standard MATLAB operations such as `ode45`, `interp1`, and MAT-file loading; the full Simulink reference model is not needed after the calibration data have been saved.
 
-To reproduce the four controller/disturbance cases, download or clone the repository, open MATLAB, and set the Current Folder to the directory containing this README. Run `P4_Constrained_Lyapunov.m` either from the Editor or by entering `run('P4_Constrained_Lyapunov.m')` in the Command Window. The script loads `P4_Integral_Results.mat` and `P4_Engine_Constraint_Scenario.mat`, prints the numerical results, and updates `P4_Constrained_Results.mat` and `P4_Final_Summary.mat`. The seven main figure PNGs are archived in `figures/`; The script automatically exports the seven principal figures to the figures/ folder. The RMSE values should be approximately 0.6292, 0.3044, 2.9287, and 1.0011 m/s in the table's order. The script clears workspace variables and closes existing figures at startup.
 
-The two larger-initial-error figures come from `P4_Lyapunov_ClosedLoop.m`, which uses `P4_Baseline_Parameters.m` and `P4_Battery_Maps.mat`. Close any open MATLAB figures before running that script so its two plots are easy to identify. The two PNGs already included in this repository were exported at 300 dpi as `Large_Initial_Error_Overview.png` and `Large_Initial_Error_Motor_Constraints.png`; to recreate them, export the corresponding two figures from MATLAB using those filenames. The repository also includes `P4_Large_Initial_Error_Results.mat` from the completed test. The standalone script produces the numerical results and figures again, but does not automatically overwrite that saved results file.
+The simulations were developed using MATLAB R2026b. The main comparison uses a reduced-order nonlinear P4 hybrid-electric vehicle model and does not require the complete Simulink vehicle model to be opened.
 
-The additional MATLAB scripts are retained to show the baseline calculations, nonlinear model, and battery-constraint work. The principal results table above is based on the main paired comparison, not on earlier runs.
+### Main Controller Comparison
+
+Download or clone the repository and set MATLAB's Current Folder to the main repository directory containing `README.md` and `P4_Constrained_Lyapunov.m`.
+
+Run the following command:
+
+```matlab
+run('P4_Constrained_Lyapunov.m')
+```
+
+The main script loads `P4_Integral_Results.mat` and `P4_Engine_Constraint_Scenario.mat`, performs four controller/disturbance simulations, calculates performance metrics, and saves the numerical results in `P4_Constrained_Results.mat` and `P4_Final_Summary.mat`.
+
+The script also exports seven principal simulation figures to the `figures/` folder.
+
+The previously recorded velocity RMSE values are approximately 0.6292, 0.3044, 2.9287, and 1.0011 m/s for the four comparison cases.
+
+### Supporting MATLAB Scripts
+
+Four supporting scripts are located inside the `Supporting/` folder. These document the nonlinear vehicle model, earlier controller investigations, battery constraints, and the larger-initial-error experiment.
+
+To access these scripts while keeping the main repository directory as MATLAB's Current Folder, use:
+
+```matlab
+addpath(fullfile(pwd,'Supporting'));
+```
+
+You can then run individual supporting scripts by name, for example:
+
+```matlab
+run('P4_Nonlinear_Model.m')
+```
+
+The supporting scripts use baseline parameters and MAT-files stored in the main repository folder.
+
+**Important:** Running `P4_Lyapunov_Integral.m` overwrites `P4_Integral_Results.mat`, which contains parameters required by the main comparison. Therefore, the supporting integral-controller script should not be rerun before the final comparison unless its saved outputs are intentionally being regenerated.
+
+### Additional Simulation Figures
+
+The separate larger-initial-error experiment is implemented in `Supporting/P4_Lyapunov_ClosedLoop.m`. It begins at 15 m/s and 40% SOC and generates a four-panel simulation overview and a motor torque constraint verification plot.
+
+The two corresponding PNG figures are already included in `figures/`, along with the seven principal comparison figures.
+
+The repository's organized folder structure has been reviewed, but the final MATLAB execution test has been postponed.
+
 
 ## Limitations and next steps
 
