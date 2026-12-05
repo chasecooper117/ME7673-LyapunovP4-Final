@@ -75,7 +75,7 @@ To keep the project focused on nonlinear control, I assumed straight-line motion
 
 ## State definitions, initial conditions, and controller inputs
 
-This project uses **two physical plant states**: speed $v$ in m/s and battery SOC $z$ as a fraction from 0 to 1. The proportional closed-loop model uses $x_P=[v\;z]^T$. The integral controller augments the same plant with a **controller memory state** $\xi$, so its complete closed-loop state is $x_I=[v\;z\;\xi]^T$. The engine-equivalent wheel force, motor wheel force/torque, and battery current are control commands or algebraic quantities in this reduced-order formulation; they are not additional dynamic states. The disturbance $F_d$ is an imposed external input, not a state.
+This project uses two physical plant states: speed $v$ in m/s and battery SOC $z$ as a fraction from 0 to 1. The proportional closed-loop model uses $x_P=[v\;z]^T$. The integral controller augments the same plant with a controller memory state $\xi$, so its complete closed-loop state is $x_I=[v\;z\;\xi]^T$. The engine-equivalent wheel force, motor wheel force/torque, and battery current are control commands or algebraic quantities in this reduced-order formulation; they are not additional dynamic states. The disturbance $F_d$ is an imposed external input, not a state.
 
 **Do not confuse the initial condition with the desired equilibrium:**
 
@@ -85,7 +85,7 @@ This project uses **two physical plant states**: speed $v$ in m/s and battery SO
 | SOC | $z(0)=0.55$ | $z(0)=0.55$ | $z_{\mathrm{ref}}=0.60$ |
 | Integral state | Not present | $\xi(0)=0$ | ξ* = 0 (no disturbance); ξ* = −Fd/(mki) (constant resistance) |
 
-The initial tracking errors for **all four matched scenarios** are $e_v(0)=-2$ m/s and $e_z(0)=-0.05$. Under feasible inputs, before a disturbance acts, these give $\dot v(0)=+0.2$ m/s², $\dot z(0)=+0.0005$ s⁻¹, and for the integral case $\dot\xi(0)=-2$ m/s. A state being initially zero does **not** imply its derivative is zero. The separate larger-initial-error experiment uses $v(0)=15$ m/s and $z(0)=0.40$; it is **not** one of the four matched runs.
+The initial tracking errors for all four matched scenarios are $e_v(0)=-2$ m/s and $e_z(0)=-0.05$. Under feasible inputs, before a disturbance acts, these give $\dot v(0)=+0.2$ m/s², $\dot z(0)=+0.0005$ s⁻¹, and for the integral case $\dot\xi(0)=-2$ m/s. A state being initially zero does not imply its derivative is zero. The separate larger-initial-error experiment uses $v(0)=15$ m/s and $z(0)=0.40$; it is **not** one of the four matched runs.
 
 In the final four-case comparison, $F_d$ equals either 200 or 1,000 N only over $100\le t<200$ s, and zero otherwise. All inputs/limits, numeric gains, and the constant reference values must be interpreted under this protocol.
 
@@ -127,7 +127,7 @@ Let $\Delta F_e=F_{e,\mathrm{act}}-F_{e,\mathrm{cmd}}$ denote any engine-force m
 \end{aligned}
 ```
 
-Thus the familiar $\dot e_v=-k_v e_v$ and $\dot e_z=-k_z e_z$ are **ideal closed-loop error equations**, not identities for every constrained and disturbed run. In particular, $\dot v<0$ means the vehicle is decelerating; it is **not** the same thing as a negative Lyapunov derivative $\dot V<0$. These are distinct derivatives.
+Thus the familiar $\dot e_v=-k_v e_v$ and $\dot e_z=-k_z e_z$ are ideal closed-loop error equations, not identities for every constrained and disturbed run. In particular, $\dot v<0$ means the vehicle is decelerating; it is not the same thing as a negative Lyapunov derivative $\dot V<0$. These are distinct derivatives.
 
 ### Proportional Lyapunov controller
 
